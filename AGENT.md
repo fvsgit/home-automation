@@ -2,13 +2,31 @@
 
 Guide for AI agents (and humans) working in this repo. **This file must be kept up to date — see [Maintenance rules](#maintenance-rules-keep-this-file-current).**
 
-_Last reviewed: 2026-12-24 (added HomeAssistant/, OpenCode MCP connection)_
+_Last reviewed: 2026-12-24 (added HomeAssistant/, OpenCode MCP connection, GitHub-issues backlog)_
 
 ## What this repo is
 
 A personal collection of home-automation / electronics experiments, mostly **ESP8266 (Adafruit Feather HUZZAH)** firmware that reads sensors (DHT11 temperature/humidity) and publishes them over WiFi/MQTT to different platforms, plus notes on the owner's running **Home Assistant** instance. Each top-level folder is one *approach/platform*, not a single product. Much of it is learning material: tutorials, basic tests, and "hello world" nodes.
 
 No root build system — each project builds on its own (Arduino IDE sketch or PlatformIO project).
+
+## Backlog = GitHub issues
+
+**The project backlog is the GitHub issue tracker: https://github.com/fvsgit/home-automation/issues.** It is the single source of truth for everything that is open, deferred or planned. Docs (this file, the READMEs, `HomeAssistant/AUDIT-*.md`) describe *how things are*; they do **not** keep their own to-do lists, they link to issue numbers instead.
+
+A `SessionStart` hook (`tools/backlog.mjs`, needs `gh` logged in) prints the open issues at the start of every session. Start from that list.
+
+**The rules (always follow them, no exceptions):**
+1. **Capture, don't forget.** Whenever something is deferred ("later", "another day", "leave it"), found while working (a bug, a stale thing, a risk), asked for by the owner but not done in this session, or needs a physical/owner action, **file a GitHub issue in the same turn** (before moving on). If an issue already exists, comment on it instead of filing a duplicate (check the list first).
+2. **Write issues so a later session can act on them:** what and why, source/evidence (link the audit/finding/log line), the decision already taken by the owner (quote it), the plan or options, and a clear **"Done when"**. One problem per issue. Never put secrets (tokens, pairing codes, passwords) in an issue.
+3. **Label them.** Area: `home-assistant`, `zigbee`, `matter`, `mqtt`, `dashboard`, `homie`, `repo`, `tooling`. Type: `cleanup`, `verify`, `owner-action` (a human has to do something physical or decide), `deferred`, `investigate`, `idea`, `decision`, `security`, `maintenance`, `enhancement`, `reliability`, `review`.
+4. **Link the issue to the thread** (`link_issue`) when you file or take one on.
+5. **Action from the backlog.** When asked "what next" or when idle, pick from the open issues (owner-action items wait for the owner). When you start one, set its state to **In progress** (states: Draft, Backlog, Todo, In progress, In review, Done, Not planned, Duplicate). Reference the issue in commits and PRs (`Fixes #n` / `Refs #n`).
+6. **Close with evidence.** When resolved, first **comment what was changed and how it was verified** (and where the rollback info is), then set the state to **Done**. If the work turned out to be unnecessary or wrong, comment why and use **Not planned** / **Duplicate**. If only part is done, comment the progress and keep it open (see #6 as an example). If a premise was wrong, say so in a comment (see #9). Never close an issue that has not been verified.
+7. **Owner decisions go into the issue** as a comment, so they survive the chat.
+8. **Keep the backlog honest at the end of every session:** every item deferred in the conversation has an issue, finished items are closed, the in-progress ones say where they stand.
+
+Tools: T3 `create_issue`, `list_issues`, `read_issue`, `comment_on_issue`, `set_issue_state`, `link_issue`; the `gh` CLI also works (e.g. `gh issue edit N --title ...`, `gh issue list`).
 
 ## Hardware (common to all projects)
 
@@ -55,10 +73,11 @@ No root build system — each project builds on its own (Arduino IDE sketch or P
 - Keep verified facts and unverified items separate in that README; mark anything not checked as unverified.
 - The Hermes server (192.168.178.94) is a separate machine and is not part of this repo.
 - HA's MCP server has **read-only mode off on purpose**, so write tools (`call_action`, `remove_entity`, `update_core_config`, ...) are live. Look before you change: read current state first.
-- **Session-start check:** a `SessionStart` hook (`.claude/settings.json` -> `HomeAssistant/tools/check-mcp.mjs`) validates HA, the relay and the OpenCode MCP login at the start of every session and starts the relay task if it is down. If its output reports a FAIL, tell Francois first thing and do not use HA write tools until it is fixed. Keep the script and hook in sync if the connection setup changes.
+- **Session-start hooks** (`.claude/settings.json`): `tools/backlog.mjs` lists the open GitHub issues (the backlog), and a `SessionStart` check (`HomeAssistant/tools/check-mcp.mjs`) validates HA, the relay and the OpenCode MCP login at the start of every session and starts the relay task if it is down. If its output reports a FAIL, tell Francois first thing and do not use HA write tools until it is fixed. Keep the script and hook in sync if the connection setup changes.
 - **Dashboards / group helpers:** how the dashboard is built and how to edit it (WebSocket via `HomeAssistant/tools/ha-ws-bridge.mjs`; groups via MCP options flows) is in the HA README ("Dashboard and light groups"). Back up the dashboard JSON to `HomeAssistant/backups/` before editing, and stop the bridge when done.
-- **Lights Out** is `script.lights_out` (turns off every light natively in HA); the dashboard badge, the remote, `keep_lights_off` and the 08:00 automation all call it. Do not reintroduce the MQTT topic `homeassistant/lights-out/action` / Node-RED handler (its "Lights Out" and "Timers" tabs are disabled, kept for rollback). When testing, never switch `light.dining` on between 21:59 and 06:00 unless you want everything turned off.
+- **Lights Out** is `script.lights_out` (turns off every light that is on natively in HA, one by one 300 ms apart so the Zigbee coordinator is not overloaded; group helpers are skipped because their members are handled); the dashboard badge, the remote, `keep_lights_off` and the 08:00 automation all call it. Do not reintroduce the MQTT topic `homeassistant/lights-out/action` / Node-RED handler (its "Lights Out" and "Timers" tabs are disabled, kept for rollback). When testing, never switch `light.dining` on between 21:59 and 06:00 unless you want everything turned off.
 - **Editing HA via the browser:** the preview browser (user signs in) works well: from the page, `document.querySelector('home-assistant').hass.callApi / callWS` act as the signed-in user (automations, scripts, dashboards), and the Node-RED editor is reachable at `window.RED` inside the ingress iframe.
+- **Audit:** [`HomeAssistant/AUDIT-2026-12-24.md`](HomeAssistant/AUDIT-2026-12-24.md) is a snapshot of what was checked and cleaned up on 2026-12-24; every finding has an issue (its status table maps them) and the **issues** hold the current state. Lesson from it: a config entry's *title* is not its setting (the MQTT entry was titled `192.168.2.66` but its host was `192.168.178.23`); open the Reconfigure form before drawing conclusions. Do not make unauthenticated requests to `/api/mcp` (HA logs each as a failed login and raises a notification); probe `/.well-known/oauth-protected-resource/api/mcp` instead.
 - **Matter pairing codes** (from Apple Home etc.) are secrets: never write them into the repo or commit them; they expire in minutes. Commissioning notes and the helper script are in the HA README ("Matter / Apple Home lights").
 - OpenCode reaches HA through a loopback relay because OpenCode rejects non-https OAuth hosts other than localhost. The relay runs as the per-user scheduled task `HA-Local-Relay` (started at logon). Details in the HA README.
 
@@ -83,12 +102,10 @@ pio device monitor -b 115200 # serial monitor
 
 ## Known quirks / TODOs
 
-- Claude Code itself is not connected to HA's MCP (needs https, e.g. Nabu Casa); only OpenCode is. The session-start check validates the OpenCode path.
+Facts only here; **work items live in GitHub issues** (see [Backlog](#backlog--github-issues)).
 
-- `Homie/LEDNode` is not an LED node — either implement an LED (Homie `OnOff` property on a GPIO) or rename it to reflect that it's a template.
-- `ESP8266/Readme.md` says "ESP8622" — typo for ESP8266.
-- `Homie/docs/README.md` titles itself "LEDNode" and has typos (`platformio ru n`, "Onc"); it's a generic Homie flashing guide.
-- Repo has no root `.gitignore`; PlatformIO `.pio/` is ignored per-project only.
+- Claude Code itself is not connected to HA's MCP (needs https); only OpenCode is. The session-start check validates the OpenCode path. Decision pending: #21.
+- Repo quirks (`Homie/LEDNode` is not an LED node, typos in `ESP8266/Readme.md` and `Homie/docs/README.md`, no root `.gitignore`): tracked in #20.
 - Git history: root `README.md` was removed in an early commit; a root `README.md` (overview) now exists again.
 
 ## Maintenance rules (keep this file current)
@@ -97,12 +114,14 @@ pio device monitor -b 115200 # serial monitor
 
 1. **New project/sketch** → add a row to [Project inventory](#project-inventory) (folder link, platform/tool, one-line description, status) and, if it introduces a new platform or library set, add a short note under *Per-platform notes*.
 2. **Changed hardware** (new board, sensor, pin, relay, etc.) → update the [Hardware](#hardware-common-to-all-projects) table.
-3. **Resolved or discovered quirks** → edit [Known quirks / TODOs](#known-quirks--todos) (delete fixed items, add new ones).
+3. **Resolved or discovered quirks** → record the *fact* in [Known quirks / TODOs](#known-quirks--todos) and the *work* as a GitHub issue; delete the quirk line when the issue is closed.
 4. **New convention or lesson learned** (e.g. a flashing pitfall, a library version that breaks) → add it to *Conventions* or the relevant platform notes.
 5. Bump the `_Last reviewed:_` date at the top.
 6. Keep [`README.md`](README.md)'s project list in sync with the inventory above.
 7. Every new top-level project folder should get its own `README.md` (what it is, wiring, libraries, how to flash); the inventory row should link to it.
+8. **Backlog discipline** (details in [Backlog = GitHub issues](#backlog--github-issues)): anything deferred or newly discovered → file an issue in the same turn; anything resolved → comment the evidence, then close it (Done). Do not keep to-do lists in docs; link issue numbers.
+9. When a doc says something is "pending", "later" or "to be tested", it must name the issue number that tracks it.
 
-Before finishing any task in this repo, quickly check: *"Did the set of projects or hardware change? If yes, did I update AGENT.md?"*
+Before finishing any task in this repo, quickly check: *"Did the set of projects or hardware change? If yes, did I update AGENT.md? Did I defer or discover anything? If yes, is there an issue? Did I resolve anything? If yes, is the issue closed with evidence?"*
 
 `CLAUDE.md` simply imports this file so Claude Code picks these instructions up automatically; do not duplicate content there.
