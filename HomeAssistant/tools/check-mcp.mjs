@@ -7,6 +7,7 @@
 // user + additionalContext for the agent); otherwise plain text.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { fileURLToPath } from "node:url";
 const run = promisify(execFile);
 
 const HA = "http://homeassistant.local:8123";
@@ -57,11 +58,18 @@ add(
 // 3. OpenCode login state
 if (relayOk) {
   try {
-    const { stdout } = await run("opencode", ["mcp", "list"], { timeout: 25000, shell: true, cwd: process.env.CLAUDE_PROJECT_DIR || process.cwd() });
-    const line = stdout.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "").split("\n").find((l) => l.includes("home-assistant")) ?? "";
+    // Always run from the repo root (derived from this file's location), not from env vars or the
+    // hook's cwd: opencode.json is project-scoped, so the wrong cwd means "not configured".
+    const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+    let line = "", raw = "";
+    for (let attempt = 0; attempt < 2 && !line; attempt++) {
+      const { stdout, stderr } = await run("opencode", ["mcp", "list"], { timeout: 25000, shell: true, cwd: repoRoot });
+      raw = `${stdout}${stderr}`.replace(/\x1b\[[0-9;?]*[a-zA-Z]/g, "").trim();
+      line = raw.split("\n").find((l) => l.includes("home-assistant")) ?? "";
+    }
     if (/connected/.test(line) && !/not connected/.test(line)) add("OpenCode MCP login", true, "home-assistant connected");
     else if (/needs authentication/.test(line)) add("OpenCode MCP login", false, "needs authentication: run `opencode mcp auth home-assistant` (and approve in the browser)");
-    else add("OpenCode MCP login", false, line.trim() || "home-assistant not configured in opencode.json");
+    else add("OpenCode MCP login", false, line.trim() || `home-assistant not listed by 'opencode mcp list' in ${repoRoot} (output: ${JSON.stringify(raw.slice(0, 200))})`);
   } catch (e) {
     add("OpenCode MCP login", false, `could not run 'opencode mcp list' (${String(e.message ?? e).split("\n")[0]})`);
   }

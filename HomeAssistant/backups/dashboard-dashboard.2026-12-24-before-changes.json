@@ -1,0 +1,235 @@
+{
+  "id": 2,
+  "type": "result",
+  "success": true,
+  "result": {
+    "views": [
+      {
+        "type": "sections",
+        "path": "",
+        "sections": [
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "heading",
+                "heading": "Ground Floor",
+                "heading_style": "subtitle",
+                "icon": "mdi:home-floor-0"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.hallway_level_0",
+                "name": "Entrance",
+                "fill_container": false,
+                "show_brightness_control": true,
+                "icon_color": "accent",
+                "use_light_color": true,
+                "show_color_temp_control": true,
+                "show_color_control": true,
+                "collapsible_controls": true
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "name": "Kitchen",
+                "use_light_color": true,
+                "show_brightness_control": true,
+                "show_color_control": true,
+                "show_color_temp_control": true,
+                "icon": "mdi:chef-hat",
+                "collapsible_controls": true,
+                "entity": "light.kitchen_wall_lights",
+                "fill_container": true
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.dining",
+                "name": "Dining Room",
+                "icon": "mdi:table-furniture",
+                "show_brightness_control": true
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.tv_lights",
+                "name": "TV Lights",
+                "icon": "mdi:ceiling-light-multiple-outline",
+                "show_brightness_control": true,
+                "fill_container": true,
+                "use_light_color": true,
+                "show_color_control": true,
+                "show_color_temp_control": true,
+                "collapsible_controls": true
+              },
+              {
+                "type": "custom:mushroom-media-player-card",
+                "entity": "media_player.samsung_the_frame_75_gq75ls03bguxzg",
+                "name": "TV",
+                "fill_container": true,
+                "use_media_info": true,
+                "show_volume_level": true,
+                "volume_controls": [
+                  "volume_mute",
+                  "volume_set",
+                  "volume_buttons"
+                ],
+                "grid_options": {
+                  "columns": 12,
+                  "rows": 2
+                }
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "heading",
+                "heading": "First Floor",
+                "heading_style": "subtitle",
+                "icon": "mdi:home-floor-1"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.main_bedroom",
+                "name": "Master",
+                "show_brightness_control": true,
+                "icon_color": "deep-purple",
+                "use_light_color": true,
+                "show_color_temp_control": true,
+                "show_color_control": true,
+                "collapsible_controls": true
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.stean",
+                "name": "Stean",
+                "show_brightness_control": true,
+                "icon_color": "deep-purple"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.francois",
+                "name": "Francois",
+                "show_brightness_control": true,
+                "icon_color": "deep-purple"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.hallway_level_1",
+                "show_brightness_control": true,
+                "name": "Hallway",
+                "icon_color": "deep-purple",
+                "fill_container": true,
+                "use_light_color": true,
+                "show_color_temp_control": true,
+                "show_color_control": true,
+                "collapsible_controls": true
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "heading",
+                "heading": "Second Floor",
+                "heading_style": "subtitle",
+                "icon": "mdi:home-floor-2"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.francois_office",
+                "name": "Francois - Office",
+                "show_brightness_control": true,
+                "icon_color": "green",
+                "show_color_control": true,
+                "use_light_color": true,
+                "show_color_temp_control": true,
+                "collapsible_controls": true
+              }
+            ]
+          },
+          {
+            "type": "grid",
+            "cards": [
+              {
+                "type": "heading",
+                "heading": "Basement",
+                "heading_style": "subtitle",
+                "icon": "mdi:home-floor-negative-1"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.basement_washing",
+                "name": "Washing Room",
+                "icon": "mdi:washing-machine",
+                "show_brightness_control": true,
+                "icon_color": "primary"
+              },
+              {
+                "type": "custom:mushroom-light-card",
+                "entity": "light.basement_entrance",
+                "icon": "mdi:stairs-down",
+                "show_brightness_control": true,
+                "name": "Entrance",
+                "icon_color": "primary",
+                "fill_container": true,
+                "show_color_control": true,
+                "show_color_temp_control": true,
+                "use_light_color": true,
+                "collapsible_controls": true
+              }
+            ]
+          }
+        ],
+        "max_columns": 2,
+        "cards": [],
+        "title": "Home",
+        "icon": "mdi:home",
+        "badges": [
+          {
+            "type": "entity",
+            "show_name": true,
+            "show_state": false,
+            "show_icon": true,
+            "entity": "input_button.lights_out",
+            "color": "deep-purple",
+            "name": "Lights Out",
+            "show_entity_picture": true,
+            "state_content": [
+              "name",
+              "state"
+            ],
+            "tap_action": {
+              "action": "perform-action",
+              "perform_action": "mqtt.publish",
+              "target": {},
+              "data": {
+                "evaluate_payload": false,
+                "qos": 0,
+                "retain": false,
+                "topic": "homeassistant/lights-out/action",
+                "payload": "OFF"
+              }
+            }
+          },
+          {
+            "type": "entity",
+            "entity": "sensor.muti_sensor_01_temperature"
+          },
+          {
+            "type": "entity",
+            "show_name": false,
+            "show_state": true,
+            "show_icon": true,
+            "entity": "light.wake_up",
+            "icon": "mdi:weather-sunset-up",
+            "tap_action": {
+              "action": "toggle"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
