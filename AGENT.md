@@ -31,7 +31,7 @@ No root build system — each project builds on its own (Arduino IDE sketch or P
 | ↳ `ESP8266/Tutorials.md` | docs | Link to a deep-sleep tutorial (circuitcrush.com). | — |
 | [`Homie/DHT11espHomieNode/`](Homie/DHT11espHomieNode/) | PlatformIO + Homie v3 (MQTT convention) | Real DHT11 via `DHTesp`; publishes `temperature/degrees` and `humidity/humidity` every 30 s. Firmware name `awesome-temperature` 1.0.0. | Working |
 | [`Homie/LEDNode/`](Homie/LEDNode/) | PlatformIO + Homie v3 | **Misnamed**: despite the name there is no LED code. It publishes a *fake* temperature (hardcoded 22 °C) every 30 s using `Adafruit DHT Unified` (DHT object created but unused). Template/getting-started node. Builds with `-D PIO_FRAMEWORK_ARDUINO_LWIP2_LOW_MEMORY`. | Skeleton / template |
-| [`HomeAssistant/`](HomeAssistant/) | Home Assistant (running instance) + MCP Server integration | Notes on the live HA at `http://homeassistant.local:8123/` (resolved to 192.168.178.23 on 2026-12-24) and how AI clients connect through its MCP endpoint `/api/mcp` (OAuth 2.0 + PKCE). MCP integration is installed; OpenCode is connected (project `opencode.json` -> `http://127.0.0.1:8123/api/mcp` through the loopback relay `HomeAssistant/tools/ha-local-relay.mjs`). Relay runs at logon via scheduled task `HA-Local-Relay` (`tools/install-relay-task.ps1`). Write access authorized. Docs plus small relay/installer scripts. | In progress |
+| [`HomeAssistant/`](HomeAssistant/) | Home Assistant (running instance) + MCP Server integration | Notes on the live HA at `http://homeassistant.local:8123/` (resolved to 192.168.178.23 on 2026-12-24) and how AI clients connect through its MCP endpoint `/api/mcp` (OAuth 2.0 + PKCE). MCP integration is installed; OpenCode is connected (project `opencode.json` -> `http://127.0.0.1:8123/api/mcp` through the loopback relay `HomeAssistant/tools/ha-local-relay.mjs`). Relay runs at logon via scheduled task `HA-Local-Relay` (`tools/install-relay-task.ps1`). Write access authorized. A `SessionStart` hook runs `tools/check-mcp.mjs` to validate the chain every session. Docs plus small relay/installer/check scripts. | In progress |
 | [`Homie/docs/`](Homie/docs/) | docs | Step-by-step guide to flashing Homie on ESP8266 (upload `ui_bundle.gz` to SPIFFS → upload firmware → configure via AP `Homie-xxxxxxxxxxxx` at http://192.168.123.1). Screenshots in `images/`. | Done |
 
 ## Per-platform notes
@@ -55,6 +55,7 @@ No root build system — each project builds on its own (Arduino IDE sketch or P
 - Keep verified facts and unverified items separate in that README; mark anything not checked as unverified.
 - The Hermes server (192.168.178.94) is a separate machine and is not part of this repo.
 - HA's MCP server has **read-only mode off on purpose**, so write tools (`call_action`, `remove_entity`, `update_core_config`, ...) are live. Look before you change: read current state first.
+- **Session-start check:** a `SessionStart` hook (`.claude/settings.json` -> `HomeAssistant/tools/check-mcp.mjs`) validates HA, the relay and the OpenCode MCP login at the start of every session and starts the relay task if it is down. If its output reports a FAIL, tell Francois first thing and do not use HA write tools until it is fixed. Keep the script and hook in sync if the connection setup changes.
 - OpenCode reaches HA through a loopback relay because OpenCode rejects non-https OAuth hosts other than localhost. The relay runs as the per-user scheduled task `HA-Local-Relay` (started at logon). Details in the HA README.
 
 ### Build / flash cheat-sheet
@@ -77,6 +78,8 @@ pio device monitor -b 115200 # serial monitor
 - Commit messages in history are terse (`init`, `Update README.md`); no enforced format.
 
 ## Known quirks / TODOs
+
+- Claude Code itself is not connected to HA's MCP (needs https, e.g. Nabu Casa); only OpenCode is. The session-start check validates the OpenCode path.
 
 - `Homie/LEDNode` is not an LED node — either implement an LED (Homie `OnOff` property on a GPIO) or rename it to reflect that it's a template.
 - `ESP8266/Readme.md` says "ESP8622" — typo for ESP8266.

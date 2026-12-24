@@ -67,6 +67,21 @@ node HomeAssistant/tools/ha-local-relay.mjs        # manual run, only if the sch
 - Port 8123 must be free locally. If this PC ever runs its own HA on 8123, pass a different listen port (third argument) and update `opencode.json` and re-run the login.
 - If OpenCode later accepts http for LAN hosts, the relay can be dropped and the URL switched back to `homeassistant.local`.
 
+## Automatic connectivity check (every session)
+
+A `SessionStart` hook in [`/.claude/settings.json`](../.claude/settings.json) (matcher `startup|resume|clear`) runs [`tools/check-mcp.mjs`](tools/check-mcp.mjs) whenever a session starts in this project. It takes about 1-2 s when healthy and never blocks the session (always exits 0). It checks, in order:
+
+1. Home Assistant answers at `http://homeassistant.local:8123/` (HTTP 200).
+2. The relay answers on `127.0.0.1:8123` (`/api/mcp` returns 401 or 200). **If the relay is down it starts the `HA-Local-Relay` scheduled task and re-checks** (the only thing it auto-fixes).
+3. `opencode mcp list` shows `home-assistant connected`. If it says "needs authentication", the fix is `opencode mcp auth home-assistant` plus browser approval; the check does not do this itself because it needs Francois's login.
+
+The result is shown to the user as a session message and handed to the agent as context. On failure the agent is told to report it at the start of the session, offer a fix, and not use Home Assistant write tools until the chain is healthy. Run it by hand any time: `node HomeAssistant/tools/check-mcp.mjs`.
+
+Notes:
+- Claude Code asks to trust project hooks the first time a session opens in this folder; approve it for the check to run.
+- This validates the **OpenCode** path. Claude Code itself is not connected to Home Assistant's MCP (it would need an https URL, see the client table).
+- Tested 2026-12-24: healthy run, and relay-killed run (self-healed). The "needs authentication" and "Home Assistant down" failure messages were not exercised.
+
 ## Safety rules for agents
 
 1. Keep admin-required on.
