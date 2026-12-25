@@ -118,7 +118,7 @@ Dining Room (changed 2026-12-24):
 ## Zigbee lights that show "unavailable" (reviewed 2026-12-24 night)
 
 - Zigbee2MQTT 2.14.4 is healthy (add-on started, bridge online, coordinator = Sonoff Zigbee 3.0 USB Dongle Plus on ttyUSB0). Z2M has 16 devices: 9 online, 13 routers, 3 end devices; 6 had last-known LQI under 50. Z2M's `last_seen` is **disabled**, so there are no last-seen timestamps (could be enabled in Z2M settings).
-- **Offline in Z2M (7):** `master-bedroom` (LQI 102), `francois` (117), `stean` (99), `kitchen-light` (33), `entrance` (42), `first-floor` (42) and the battery motion sensor `muti-sensor-01` (Develco MOSZB-140, 138, probably a flat battery; it is not a light). The owner confirmed the six bulbs are **switched off at the wall**, which fits: three of them had strong links when last seen. `entrance`, `first-floor` and `kitchen-light` had weak last-known links (33-42), so they may stay flaky even when powered; if so, add a mains-powered Zigbee router near the hallway/kitchen. Switching bulbs off at the wall also removes them as routers from the mesh. **To be tested by the owner on 2026-12-25** (wall switches on, then check HA): issue #14.
+- **Offline in Z2M (7):** `master-bedroom` (LQI 102), `francois` (117), `stean` (99), `kitchen-light` (33), `entrance` (42), `first-floor` (42) and the battery motion sensor `muti-sensor-01` (Develco MOSZB-140, 138, probably a flat battery; it is not a light). The owner confirmed the six bulbs are **switched off at the wall**, which fits: three of them had strong links when last seen. `entrance`, `first-floor` and `kitchen-light` had weak last-known links (33-42), so they may stay flaky even when powered; if so, add a mains-powered Zigbee router near the hallway/kitchen. Switching bulbs off at the wall also removes them as routers from the mesh. **Result 2026-12-25 (issue #14):** the owner switched all six on; all six are available in HA and answered a live state request from Zigbee2MQTT within seconds (LQI now: master-bedroom 108, stean 93, first-floor 75, entrance 66, francois 63, kitchen-light 48; dim to 50% and back to 100% worked on each). No repeater needed for now; watch `kitchen-light` (48) with #18 (last_seen).
 - Each of the six has a card on the dashboard (Entrance, Master, Stean, Francois, Hallway) and now **Kitchen Light** (`light.kitchen_main`, added 2026-12-24; the existing "Kitchen" card is the wall-light group `light.kitchen_wall_lights`).
 - Cleaned up: the stale leftovers `light.stairs_level_2` and `light.diningroom_2` (devices no longer in Z2M) were removed from HA (owner approved). ZHA's discovery of the Sonoff dongle was set to **ignored** (Z2M owns the dongle; never set up ZHA on it).
 - `NWK_TABLE_FULL` errors appeared in Z2M during the daily 08:00 all-off burst (the old Node-RED handler sent about 15 commands at once). `script.lights_out` now switches off only the lights that are on, group helpers excluded, **300 ms apart**. Tested: dry run (log only) and one real run at 22:41 with 3 lights on (all off within 1 s, restored afterwards). A full run with many lights on has not been tested yet; check the Z2M log after the 08:00 run tomorrow for `NWK_TABLE_FULL` (issue #15). Dry-run test left a few harmless "would turn off ..." lines in the logbook.
@@ -126,6 +126,22 @@ Dining Room (changed 2026-12-24):
 ## MQTT broker facts (corrected 2026-12-24)
 
 - The MQTT config entry's **stored broker host is `192.168.178.23`** (port 1883, user `mqtt`). Its *title* used to say `192.168.2.66`, a stale label from an old network (the audit wrongly read it as the host); it was renamed "MQTT (EMQX add-on)". Zigbee2MQTT (`mqtt://192.168.178.23:1883`) and the Node-RED "EMQX" broker node use the same IP. All three break together if DHCP changes HA's address: issue #9. A full backup `PRE-MQTT-HOST-CHANGE 2026-12-24` (id `6b5e9fa6`) exists from that work.
+
+## Remotes (reviewed 2026-12-24)
+
+Two IKEA STYRBAR remotes (E2001/E2002/E2313, battery, both 100%): `kitchen-remote` (ieee 0x90395efffe1871da, LQI 60, area Kitchen) and `extra-remote` (0x90395efffe45ecbb, LQI 48). **Their Zigbee bindings contain only the system clusters (poll control, power config), no on/off or level bindings, so a remote does nothing by itself.** Every button press is published by Zigbee2MQTT to `zigbee2mqtt/<remote>` as an `action`, and only HA automations react to it:
+
+| Button (Z2M `action`) | kitchen-remote | extra-remote |
+|---|---|---|
+| top `on` (click) | `automation.kitchen`: `light.toggle` on devices light-psu-01 and light-psu-02 (the kitchen wall lights) | `automation.remote_wake_up`: toggles `light.wake_up` (group: tv_lights, kitchen_wall_lights, basement_entrance) |
+| bottom `off` (click) | same as `on` (toggle) | `automation.remote_lights_out`: runs `script.lights_out` |
+| left arrow click (`arrow_left_click`) | toggle (same as `on`) | `script.lights_out` |
+| right arrow click (`arrow_right_click`) | toggle (same as `on`) | `script.lights_out` |
+| hold on/off (`brightness_move_up/down`, `brightness_stop`), hold/release arrows (`arrow_*_hold`, `arrow_*_release`) | not mapped | not mapped |
+
+Proof of life: the kitchen remote toggled the PSU lights on 2026-12-24 at 23:02:21 and 23:05:56 (logbook). `automation.remote_wake_up` last ran 2026-03-11 and `automation.remote_lights_out` 2026-11-15 (rarely used). `Good Morning` is not on any remote. The firmware update for both remotes is queued last in #8 (battery devices only update while awake). Ideas and quirks (hold = dim, toggling two lights separately can desync): #26. A Node-RED flow for a third remote `francois-remote-control` that no longer exists in Z2M: #27.
+
+**Cleaned up 2026-12-25 (#27, owner said delete):** the Node-RED tab "Francois - Light" (listened to a remote `francois-remote-control` that is not in Zigbee2MQTT; export in `HomeAssistant/backups/nodered-francois-light-tab.2026-12-25.json`) and the two empty Zigbee2MQTT groups `tv-lights` and `dining` were removed. The HA light groups `light.tv_lights` and `light.dining` are separate helpers and untouched. Node-RED now only has the two disabled rollback tabs "Lights Out" and "Timers" (#19) and an empty "Flow 1"; the shared "EMQX" broker node stays.
 
 ## Zigbee firmware update run (started 2026-12-24 23:01, issue #8)
 
@@ -140,6 +156,6 @@ Six Zigbee OTA updates run one after another from the **temporary** HA script `s
 
 ## Open items = GitHub issues
 
-Open work for Home Assistant is **not** listed in this file any more. The backlog is the repo's GitHub issues (https://github.com/fvsgit/home-automation/issues; process in [AGENT.md](../AGENT.md#backlog--github-issues)). Quick pointers: post box sensor #2, firmware #8, MQTT address robustness #9, phones #12, sensor battery #13, wall-switched bulbs #14, 08:00 run #15, dining 50% #16, relay reboot test #17, Z2M last_seen #18, Node-RED tab cleanup #19, MCP over https #21, Homie to HA #22, browser_mod folder #23, global OpenCode config #24, voice assistant exposure #25.
+Open work for Home Assistant is **not** listed in this file any more. The backlog is the repo's GitHub issues (https://github.com/fvsgit/home-automation/issues; process in [AGENT.md](../AGENT.md#backlog--github-issues)). Quick pointers: post box sensor #2, firmware #8, phones #12, sensor battery #13, 08:00 run #15, relay reboot test #17, Z2M last_seen #18, Node-RED tab cleanup #19, browser_mod folder #23, global OpenCode config #24, voice assistant exposure #25, remote mapping #26, orphaned remote wiring #27, backups vs Zigbee lights #28.
 
 Decided (2026-12-24, not open): OpenCode connection done; read-only mode stays **off on purpose** (the owner wants agents to have write access); relay autostart done (scheduled task).

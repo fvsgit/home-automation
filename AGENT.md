@@ -2,7 +2,7 @@
 
 Guide for AI agents (and humans) working in this repo. **This file must be kept up to date — see [Maintenance rules](#maintenance-rules-keep-this-file-current).**
 
-_Last reviewed: 2026-12-24 (added HomeAssistant/, OpenCode MCP connection, GitHub-issues backlog)_
+_Last reviewed: 2026-12-25 (FRITZ!Box procedure and local credential store added; HA got a fixed IP)_
 
 ## What this repo is
 
@@ -17,7 +17,7 @@ No root build system — each project builds on its own (Arduino IDE sketch or P
 A `SessionStart` hook (`tools/backlog.mjs`, needs `gh` logged in) prints the open issues at the start of every session. Start from that list.
 
 **The rules (always follow them, no exceptions):**
-1. **Capture, don't forget.** Whenever something is deferred ("later", "another day", "leave it"), found while working (a bug, a stale thing, a risk), asked for by the owner but not done in this session, or needs a physical/owner action, **file a GitHub issue in the same turn** (before moving on). If an issue already exists, comment on it instead of filing a duplicate (check the list first).
+1. **Capture, don't forget.** Whenever something is deferred ("later", "another day", "leave it"), found while working (a bug, a stale thing, a risk), asked for by the owner but not done in this session, or needs a physical/owner action, **file a GitHub issue in the same turn** (before moving on). If an issue already exists, comment on it instead of filing a duplicate (check the list first). **Exception (owner rule, 2026-12-25):** do not file issues for lights that are unavailable or have been checked and work. The lights are also used with the wall switches, so "offline" is normal and will happen often. Mention it in the reply; the owner asks for an issue if he wants one.
 2. **Write issues so a later session can act on them:** what and why, source/evidence (link the audit/finding/log line), the decision already taken by the owner (quote it), the plan or options, and a clear **"Done when"**. One problem per issue. Never put secrets (tokens, pairing codes, passwords) in an issue.
 3. **Label them.** Area: `home-assistant`, `zigbee`, `matter`, `mqtt`, `dashboard`, `homie`, `repo`, `tooling`. Type: `cleanup`, `verify`, `owner-action` (a human has to do something physical or decide), `deferred`, `investigate`, `idea`, `decision`, `security`, `maintenance`, `enhancement`, `reliability`, `review`.
 4. **Link the issue to the thread** (`link_issue`) when you file or take one on.
@@ -78,6 +78,7 @@ Tools: T3 `create_issue`, `list_issues`, `read_issue`, `comment_on_issue`, `set_
 - **Lights Out** is `script.lights_out` (turns off every light that is on natively in HA, one by one 300 ms apart so the Zigbee coordinator is not overloaded; group helpers are skipped because their members are handled); the dashboard badge, the remote, `keep_lights_off` and the 08:00 automation all call it. Do not reintroduce the MQTT topic `homeassistant/lights-out/action` / Node-RED handler (its "Lights Out" and "Timers" tabs are disabled, kept for rollback). When testing, never switch `light.dining` on between 21:59 and 06:00 unless you want everything turned off.
 - **Editing HA via the browser:** the preview browser (user signs in) works well: from the page, `document.querySelector('home-assistant').hass.callApi / callWS` act as the signed-in user (automations, scripts, dashboards), and the Node-RED editor is reachable at `window.RED` inside the ingress iframe.
 - **Audit:** [`HomeAssistant/AUDIT-2026-12-24.md`](HomeAssistant/AUDIT-2026-12-24.md) is a snapshot of what was checked and cleaned up on 2026-12-24; every finding has an issue (its status table maps them) and the **issues** hold the current state. Lesson from it: a config entry's *title* is not its setting (the MQTT entry was titled `192.168.2.66` but its host was `192.168.178.23`); open the Reconfigure form before drawing conclusions. Do not make unauthenticated requests to `/api/mcp` (HA logs each as a failed login and raises a notification); probe `/.well-known/oauth-protected-resource/api/mcp` instead.
+- **Stored credentials (owner's instruction 2026-12-25: agents do all configuration, including the FRITZ!Box):** passwords the owner has handed over live **only** in a local DPAPI-encrypted store, `%LOCALAPPDATA%\home-automation\secrets\<name>.dpapi` (encrypted for the owner's Windows user, outside the repo). Names: `fritzbox`, `homeassistant-user` (login `automation`, owner account "Francois"), `homeassistant-password`. Read them with `tools/secrets.ps1` (`. .\tools\secrets.ps1; Get-LocalSecret -Name fritzbox`) inside a command, never echo them into chat, issues, commits or logs. To add or replace one, ask the owner with the `request_secret` tool (delivery `file`) and run `Set-LocalSecret -Name <n> -FromFile <path>`. The preview browser keeps the owner's sign-in sessions, so normally you only need the stored password if a session has expired. FRITZ!Box procedures (login, DHCP reservation, ...) and its tool `HomeAssistant/tools/fritzbox.mjs` are in [`HomeAssistant/FRITZBOX.md`](HomeAssistant/FRITZBOX.md); Home Assistant has had a fixed IP (DHCP reservation, 192.168.178.23) since 2026-12-25.
 - **Matter pairing codes** (from Apple Home etc.) are secrets: never write them into the repo or commit them; they expire in minutes. Commissioning notes and the helper script are in the HA README ("Matter / Apple Home lights").
 - OpenCode reaches HA through a loopback relay because OpenCode rejects non-https OAuth hosts other than localhost. The relay runs as the per-user scheduled task `HA-Local-Relay` (started at logon). Details in the HA README.
 
@@ -104,7 +105,7 @@ pio device monitor -b 115200 # serial monitor
 
 Facts only here; **work items live in GitHub issues** (see [Backlog](#backlog--github-issues)).
 
-- Claude Code itself is not connected to HA's MCP (needs https); only OpenCode is. The session-start check validates the OpenCode path. Decision pending: #21.
+- Claude Code itself is not connected to HA's MCP (needs https); only OpenCode is. The session-start check validates the OpenCode path. Owner decision 2026-12-25: stay like this (#21, Not planned).
 - Repo quirks (`Homie/LEDNode` is not an LED node, typos in `ESP8266/Readme.md` and `Homie/docs/README.md`, no root `.gitignore`): tracked in #20.
 - Git history: root `README.md` was removed in an early commit; a root `README.md` (overview) now exists again.
 
