@@ -26,8 +26,10 @@ async function http(url, init = {}) {
     return null;
   }
 }
-const mcpPost = (base) =>
-  http(`${base}/api/mcp`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+// Probe a PUBLIC endpoint: the MCP server's OAuth metadata (HTTP 200 only if the MCP Server integration is
+// installed). Do NOT POST to /api/mcp without credentials: every 401 is logged by HA as a failed login and
+// raises a "Login attempt failed" notification on every session start.
+const mcpPost = (base) => http(`${base}/.well-known/oauth-protected-resource/api/mcp`);
 
 // 1. Home Assistant itself
 const haStatus = await http(`${HA}/`);
@@ -46,7 +48,7 @@ if (relayStatus === null && haStatus === 200) {
     healed = relayStatus !== null;
   } catch {}
 }
-const relayOk = relayStatus === 401 || relayStatus === 200;
+const relayOk = relayStatus === 200;
 add(
   "Relay 127.0.0.1:8123",
   relayOk,

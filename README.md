@@ -12,4 +12,6 @@ Personal home-automation and electronics experiments, mainly ESP8266 (Adafruit F
 
 Each folder builds independently (Arduino IDE sketch or PlatformIO project). Never commit real WiFi/MQTT credentials — the sketches use placeholders.
 
+**Backlog:** open work, deferred items and ideas are tracked as [GitHub issues](https://github.com/fvsgit/home-automation/issues); nothing is kept in to-do lists in the docs.
+
 For the detailed inventory, hardware, conventions and known issues, see [AGENT.md](AGENT.md). That file is also the instruction set for AI agents and is kept up to date whenever a project is added or changed.

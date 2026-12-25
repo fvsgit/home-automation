@@ -8,6 +8,11 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/HomeAssistant/tools/check-mcp.mjs\" --json",
             "timeout": 45
+          },
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/tools/backlog.mjs\" --json",
+            "timeout": 30
           }
         ]
       }
