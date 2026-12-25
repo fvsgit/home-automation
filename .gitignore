@@ -1,0 +1,18 @@
+# Build output and tooling
+.pio/
+.pioenvs/
+.piolibdeps/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# Secrets: never commit these (see AGENT.md "Conventions" and "Stored credentials")
+secrets.h
+.env
+*.dpapi
+*.cred
+.claude/settings.local.json
+
+# HomeAssistant/backups/ is committed on purpose (rollback info, dashboard/flow exports).
+# Do not put tokens, pairing codes or passwords in there.
