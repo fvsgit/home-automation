@@ -1,4 +1,4 @@
-# LEDNode - ESP8266 Homie v3.0.0 Node
+# Flashing a Homie v3.0.0 node (ESP8266)
 
 This project is a very basic implementation to get started with [Homie ESP8266](https://github.com/homieiot/homie-esp8266). What makes Homie great is the fact that it standardizes the MQTT messages that the IoT device sends and receives. This has the benefit that platforms like OpenHAB can auto discover your custom IoT devices and knows exactly how to interact with them.
 
@@ -30,7 +30,7 @@ Ctrl+p
 >Tasks: Run Task
 PlatfomIO: Upload File System image
 ```
-This will trigger the command `platformio ru n --target uploadfs`. Wait for the upload to finish
+This will trigger the command `platformio run --target uploadfs`. Wait for the upload to finish
 
 ### Step 3 - Upload the Firmware
 
@@ -44,7 +44,7 @@ Once you have uploaded your firmware, use your phone or PC to connect to the cre
 
 ![Configuration UI](images/step4-01.png)
 
-From this point onwards it is quite easy. Simply go though the UI and setup the WIFI connection, MQTT Broker, etc. Onc the configuration is done, the device will restart is ready to work!
+From this point onwards it is quite easy. Simply go though the UI and setup the WIFI connection, MQTT Broker, etc. Once the configuration is done, the device will restart and is ready to work!
 
 ## Original Documentation
 

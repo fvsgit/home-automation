@@ -61,7 +61,7 @@ add(
 if (relayOk) {
   try {
     // Always run from the repo root (derived from this file's location), not from env vars or the
-    // hook's cwd: opencode.json is project-scoped, so the wrong cwd means "not configured".
+    // hook's cwd (the OpenCode config is global now, but a stray project opencode.json in a parent folder can still override it).
     const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
     let line = "", raw = "";
     for (let attempt = 0; attempt < 2 && !line; attempt++) {

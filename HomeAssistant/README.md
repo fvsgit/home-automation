@@ -46,7 +46,7 @@ Official guide: https://www.home-assistant.io/integrations/mcp_server/#configura
 
 | Client | Command | Status |
 |---|---|---|
-| OpenCode (on the PC) | **Working.** Config is `opencode.json` in this repo (project scope), URL `http://127.0.0.1:8123/api/mcp`. Needs the relay running, see below. Login: `opencode mcp auth home-assistant` (re-run if credentials expire). | Verified 2026-12-24 |
+| OpenCode (on the PC) | **Working in every folder.** Config is **global**: `~/.config/opencode/opencode.json` (`opencode mcp add --global --url http://127.0.0.1:8123/api/mcp home-assistant`), URL `http://127.0.0.1:8123/api/mcp`. Needs the relay running, see below. Login: `opencode mcp auth home-assistant` (re-run if credentials expire). **Pitfall:** OpenCode also merges any `opencode.json` it finds in parent folders, so a stale `opencode.json` somewhere under the home folder that points at `http://homeassistant.local:8123/...` overrides the global entry and makes the login fail (https-only rule); `opencode debug config` lists every source. Such a file in the home folder (from the first attempt) was renamed to `opencode.json.replaced-2026-12-25`; the repo no longer has its own `opencode.json` (#24). | Verified 2026-12-25 (from the repo and from another folder) |
 | Codex (not installed on the PC) | `codex mcp add homeassistant --url http://homeassistant.local:8123/api/mcp` | Proposed, not run |
 | Claude Code | `claude mcp add --transport http home-assistant <url>`, then `claude mcp login home-assistant` | Handoff says HTTPS required; untested with the local http URL |
 | Claude web / Desktop (custom connector) | Needs an `https://` URL reachable from Anthropic's cloud, e.g. Home Assistant Link (Nabu Casa) `https://<id>.ui.nabu.casa/api/mcp` (format unconfirmed; copy from Settings > System > AI). `http://homeassistant.local...` was rejected. | Blocked until remote access is set up |
@@ -64,7 +64,7 @@ node HomeAssistant/tools/ha-local-relay.mjs        # manual run, only if the sch
 - **Autostart is installed** (2026-12-24): per-user scheduled task `HA-Local-Relay` starts it hidden at every logon and restarts it every minute if it dies (set up by [`tools/install-relay-task.ps1`](tools/install-relay-task.ps1), no admin needed). Check: `Get-ScheduledTask HA-Local-Relay`. Remove: `Unregister-ScheduledTask -TaskName HA-Local-Relay -Confirm:$false`.
 - It runs when Francois is logged in, not before login. It is a user task, not a Windows service.
 - If it ever fails, check that nothing else holds `127.0.0.1:8123`: `Get-NetTCPConnection -LocalPort 8123 -State Listen`.
-- Port 8123 must be free locally. If this PC ever runs its own HA on 8123, pass a different listen port (third argument) and update `opencode.json` and re-run the login.
+- Port 8123 must be free locally. If this PC ever runs its own HA on 8123, pass a different listen port (third argument) and update the global `opencode.json` and re-run the login.
 - If OpenCode later accepts http for LAN hosts, the relay can be dropped and the URL switched back to `homeassistant.local`.
 
 ## Automatic connectivity check (every session)
@@ -147,6 +147,12 @@ Proof of life: the kitchen remote toggled the PSU lights on 2026-12-24 at 23:02:
 
 Six Zigbee OTA updates run one after another from the **temporary** HA script `script.zz_firmware_updates` (tv_left, tv_right, light_psu_02, francois_office, kitchen_remote, extra_remote). Each takes about 30-40 minutes; results go to the logbook under the name `FWUPDATE`. **The script must be deleted when the run is over** (tracked in #8). Battery remotes only update while awake: press a button on them if they stall.
 
+## Voice assistant / MCP exposure (reviewed 2026-12-25, issue #25)
+
+HA's MCP server (and Assist) can only control entities exposed to the `conversation` assistant (Settings > Voice assistants > Expose). Only `conversation` is used; no Alexa/Google Assistant is connected. Intended set (28): all 21 lights (including the groups `light.dining`, `light.tv_lights`, `light.wake_up`, `light.kitchen_wall_lights`), the 4 media players (3 HomePods, Samsung The Frame), the read-only `sensor.muti_sensor_01_temperature`, and the scripts `script.lights_out` and `script.good_morning`.
+
+Deliberately **not** exposed: `switch.zigbee2mqtt_bridge_permit_join` (would let an assistant open the Zigbee network for pairing; un-exposed 2026-12-25), buttons (identify/restart), automations, `script.zz_firmware_updates`. HA has no locks, covers, cameras, alarm panels or climate entities. New entity types that could be sensitive (locks, garage doors, alarms) should stay un-exposed unless the owner asks.
+
 ## Safety rules for agents
 
 1. Keep admin-required on.
@@ -156,6 +162,6 @@ Six Zigbee OTA updates run one after another from the **temporary** HA script `s
 
 ## Open items = GitHub issues
 
-Open work for Home Assistant is **not** listed in this file any more. The backlog is the repo's GitHub issues (https://github.com/fvsgit/home-automation/issues; process in [AGENT.md](../AGENT.md#backlog--github-issues)). Quick pointers: post box sensor #2, firmware #8, phones #12, sensor battery #13, 08:00 run #15, relay reboot test #17, Z2M last_seen #18, Node-RED tab cleanup #19, browser_mod folder #23, global OpenCode config #24, voice assistant exposure #25, remote mapping #26, orphaned remote wiring #27, backups vs Zigbee lights #28.
+Open work for Home Assistant is **not** listed in this file any more. The backlog is the repo's GitHub issues (https://github.com/fvsgit/home-automation/issues; process in [AGENT.md](../AGENT.md#backlog--github-issues)). Quick pointers: post box sensor #2, firmware #8, phones #12, sensor battery #13, relay reboot test #17, Node-RED tab cleanup #19, browser_mod folder #23, backups vs Zigbee lights #28.
 
 Decided (2026-12-24, not open): OpenCode connection done; read-only mode stays **off on purpose** (the owner wants agents to have write access); relay autostart done (scheduled task).
