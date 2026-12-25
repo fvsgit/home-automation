@@ -1,0 +1,26 @@
+{
+  "alias": "Lights Out",
+  "description": "Turns off every light that is on (Zigbee, Matter; groups follow their members), one by one 0.3 s apart so the Zigbee coordinator is not overloaded.",
+  "icon": "mdi:sleep",
+  "mode": "single",
+  "sequence": [
+    {
+      "repeat": {
+        "for_each": "{{ states.light | selectattr('state','eq','on') | rejectattr('attributes.entity_id','defined') | map(attribute='entity_id') | list }}",
+        "sequence": [
+          {
+            "action": "light.turn_off",
+            "target": {
+              "entity_id": "{{ repeat.item }}"
+            }
+          },
+          {
+            "delay": {
+              "milliseconds": 300
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
